@@ -118,38 +118,69 @@ class EyeDisplay:
 
 
 
+
 def draw_eye(
     x=0,
     y=0,
     openness=1.0,
     pupil_radius=None,
-    lower_lid_raise=0
+    lower_lid_raise=0,
+    upper_lid_tilt=0
 ):
-    image = Image.new("RGB", (WIDTH, HEIGHT), EYELID_COLOR)
-    draw = ImageDraw.Draw(image)
+    """Draw a pupil clipped to an eye with an angled upper lid."""
+    from PIL import ImageChops
 
-    cx = WIDTH // 2
-    cy = HEIGHT // 2
+    image = Image.new("RGB", (WIDTH, HEIGHT), EYELID_COLOR)
 
     if pupil_radius is None:
         pupil_radius = PUPIL_RADIUS
 
     pupil_radius = max(1, int(pupil_radius))
-    lower_lid_raise = max(0, int(lower_lid_raise))
+    openness = max(0.0, min(1.0, openness))
 
-    # Normal eyelid opening.
-    half_height = int((HEIGHT // 2) * openness)
-
-    if half_height <= 0:
+    if openness <= 0:
         return image
 
-    # Off-white sclera.
-    draw.rectangle(
-        (0, cy - half_height, WIDTH, cy + half_height),
-        fill=EYE_COLOR
+    cx = WIDTH // 2
+    cy = HEIGHT // 2
+    half_height = int((HEIGHT // 2) * openness)
+
+    # Physical lower eyelid corresponds to smaller Y.
+    lower = (
+        cy - half_height
+        + max(0, int(lower_lid_raise))
     )
 
-    # Pupil position.
+    # Physical upper eyelid corresponds to larger Y.
+    upper = cy + half_height
+
+    tilt = float(upper_lid_tilt)
+
+    # Construct the visible eye opening column by column.
+    mask = Image.new("L", (WIDTH, HEIGHT), 0)
+    mask_draw = ImageDraw.Draw(mask)
+
+    for col in range(WIDTH):
+
+        t = col / (WIDTH - 1)
+
+        upper_edge = round(
+            upper + tilt * (2 * t - 1)
+        )
+
+        start = max(0, lower)
+        end = min(HEIGHT - 1, upper_edge)
+
+        if start <= end:
+            mask_draw.line(
+                (col, start, col, end),
+                fill=255,
+            )
+
+    # Draw the eye and pupil on a separate layer.
+    eye_content = Image.new("RGB", (WIDTH, HEIGHT), EYE_COLOR)
+    draw = ImageDraw.Draw(eye_content)
+
     px = cx + int(x * GAZE_RADIUS)
     py = cy + int(y * GAZE_RADIUS)
 
@@ -158,50 +189,16 @@ def draw_eye(
             px - pupil_radius,
             py - pupil_radius,
             px + pupil_radius,
-            py + pupil_radius
+            py + pupil_radius,
         ),
-        fill=PUPIL_COLOR
+        fill=PUPIL_COLOR,
     )
 
-    # Mask the pupil wherever the eyelids are closed.
-    visible_top = max(0, cy - half_height)
-    visible_bottom = min(HEIGHT - 1, cy + half_height)
-
-    if visible_top > 0:
-        draw.rectangle(
-            (0, 0, WIDTH - 1, visible_top - 1),
-            fill=EYELID_COLOR
-        )
-
-    if visible_bottom < HEIGHT - 1:
-        draw.rectangle(
-            (0, visible_bottom + 1, WIDTH - 1, HEIGHT - 1),
-            fill=EYELID_COLOR
-        )
-
-    # Upper eyelid — unchanged.
-    upper_edge = cy - half_height - 1
-
-    if upper_edge >= 0:
-        draw.rectangle(
-            (0, 0, WIDTH - 1, upper_edge),
-            fill=EYELID_COLOR
-        )
-
-    
-    # Physical lower eyelid.
-    # The OLED mounting orientation places this
-    # edge at the top of our drawing coordinates.
-    lower_edge = cy - half_height - 1 + lower_lid_raise
-
-    if lower_edge >= 0:
-        draw.rectangle(
-            (0, 0, WIDTH - 1, min(HEIGHT - 1, lower_edge)),
-            fill=EYELID_COLOR
-        )
-
+    # Only the area inside the opening is visible.
+    image.paste(eye_content, (0, 0), mask)
 
     return image
+
 
 
 
@@ -214,7 +211,9 @@ def render(
     right_openness=None,
     pupil_radius=None,
     left_lower_lid=0,
-    right_lower_lid=0
+    right_lower_lid=0,
+    left_upper_tilt=0,
+    right_upper_tilt=0
 ):
     if left_openness is None:
         left_openness = openness
@@ -225,13 +224,15 @@ def render(
     left_image = draw_eye(
         x, y, left_openness,
         pupil_radius=pupil_radius,
-        lower_lid_raise=left_lower_lid
+        lower_lid_raise=left_lower_lid,
+        upper_lid_tilt=left_upper_tilt
     )
 
     right_image = draw_eye(
         x, y, right_openness,
         pupil_radius=pupil_radius,
-        lower_lid_raise=right_lower_lid
+        lower_lid_raise=right_lower_lid,
+        upper_lid_tilt=right_upper_tilt
     )
 
     show_frames(eyes, (left_image, right_image))
@@ -239,10 +240,12 @@ def render(
 
 def show_frames(eyes, frames):
     for index, (eye, output) in enumerate(zip(eyes, frames)):
+        # Second OLED is mounted upside down.
         if index == 1:
             output = output.rotate(180)
 
         eye.show(output)
+
 
 
 

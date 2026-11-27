@@ -2,14 +2,20 @@
 
 **Project:** TOMY 2000 | Proctor House Studio  
 **Repository:** https://github.com/95toyotatacoma/tomy2000  
-**Status as of:** 2026-10-20  
+**Status as of:** 2026-11-27
 **Document purpose:** Record verified build state separately from plans, preserve engineering decisions, and provide a reliable starting point for future development sessions.
 
 > **Evidence convention:** **Verified** = demonstrated in a hands-on test or Git output; **Reported** = owner-described physical condition or inventory; **Planned** = not yet implemented or validated; **Needs verification** = details not recently tested. Never interpret a proposed component or architecture as installed.
 
 ## 1. Executive status
 
-TOMY is a retrofitted vintage TOMY Omnibot 2000 intended to become an expressive, perceptive, playful robotic character. The most recent verified milestone is **two independently addressed 128 × 128 RGB OLED eyes with coordinated gaze and blinking** on a Raspberry Pi 5. The eye animation was tested successfully on 2026-10-19. The neck has previous experimental control scripts but **has not yet been integrated with the new RGB eye animation**.
+TOMY is a retrofitted vintage TOMY Omnibot 2000 intended to become an expressive, perceptive, playful robotic character.
+
+The current verified development milestone is **V2.1 — Emotional Expression Library**, comprising ten hardware-tested visual expressions, a unified RGB eye rendering engine, and an interactive expression controller with autonomous curious behavior.
+
+The expression library has been consolidated and merged into `main`. Both OLED displays operate independently through SPI5 while sharing a centralized rendering and hardware control architecture.
+
+The neck pan/tilt mechanism has been independently prototyped using an Arduino Uno R3. Coordinated emotional expression across the eyes and neck remains the next major development milestone: **V2.2 — Embodied Expressions**.
 
 | Subsystem | State | Evidence / caveat |
 | --- | --- | --- |
@@ -21,7 +27,7 @@ TOMY is a retrofitted vintage TOMY Omnibot 2000 intended to become an expressive
 | Drive/tread system | **In development** | Mechanical/electrical integration and driving tests not verified here. |
 | Arms and claws | **Repair/redesign in progress** | Prior damage and joint problems reported. |
 | Eye accent rings | **Planned** | White LEDs, printed diffusers, MOSFET drivers; no completed circuit or validated component ratings. |
-| GitHub version control | **Verified** | RGB code committed and pushed to `feature/rgb-eyes` branch. Not yet merged into `main`. |
+| GitHub version control | **Verified** | RGB code committed and pushed to `feature/rgb-eyes` branch. V2.1 has been merged into `main`. |
 
 ## 2. Hardware inventory and physical condition
 
@@ -91,6 +97,79 @@ The existing GitHub repository has directories including `backend/`, `frontend/`
 
 The dual-eye script renders a soft off-white (`RGB 218,218,218`, `#DADADA`) eye field with black pupils. It demonstrates center, horizontal, vertical, and diagonal gaze targets, smoothstep motion interpolation, and simultaneous blink sequences. Both displays are updated sequentially on the shared SPI bus; frame timing and synchronization can be optimized later.
 
+### V2.1 — Emotional Expression Library
+
+All ten expressions have passed hardware regression testing following branch consolidation.
+
+| Expression | Implementation | Keyboard |
+| --- | --- | --- |
+| Curious Idle | `rgb_dual_eyes.py` | 0 |
+| Suspicious Double Take | `rgb_dual_eyes.py` | 1 |
+| Unimpressed Side-Eye | `rgb_dual_eyes.py` | 2 |
+| Exasperated Eye Roll | `rgb_dual_eyes.py` | 3 |
+| Startled Surprise | `rgb_dual_eyes.py` | 4 |
+| Dizzy | `dizzy_animation.py` | 5 |
+| Dazzled Trance | `trance_animation.py` | 6 |
+| Sleepy | `sleepy_animation.py` | 7 |
+| The Little Tantrum | `upset_animation.py` | 8 |
+| Absolutely Smitten | `heart_animation.py` | 9 |
+
+### Interactive Expression Controller
+
+**Path:** `software/eyes/expression_controller.py`
+
+The controller initializes both OLED displays once, invokes reusable expression functions, manages keyboard input, and resumes autonomous curious behavior following each emotional performance.
+
+Additional controls:
+
+- `B` — Blink
+- `Space` — Neutral expression; pause autonomous idle
+- `0` — Resume autonomous curious behavior
+- `M` — Display command menu
+- `Q` — Shut down between performances
+- `Ctrl+C` — Interrupt and terminate the controller
+
+The controller provides an initial architectural foundation for future sensor-driven behavior, coordinated physical movement, and AI-driven personality.
+
+### Shared rendering architecture
+
+- Display resolution: 128 × 128 pixels.
+- Default eye field: `#DADADA`.
+- Default pupil: black, 45-pixel radius.
+- Eyelid color: warm charcoal, `#151211`.
+- Independent left/right eyelid openness.
+- Independent upper eyelid tilt and descent.
+- Independent lower eyelid elevation.
+- Variable pupil size and smooth gaze interpolation.
+- Physical orientation correction for the inverted right OLED.
+
+Physical eye assignments:
+
+- Eye 1 / CE0 / index 0: TOMY's physical left eye.
+- Eye 2 / CE1 / index 1: TOMY's physical right eye; software rotation of 180 degrees.
+
+Left and right are defined from TOMY's perspective, not the observer's.
+
+### Current Git baseline
+
+- Development branch: `feature/expression-library`.
+- Feature branch head: `2896aca`.
+- Expression library merged into `main`.
+- Original expression development branches retained for historical reference.
+- Stable release tag: `v2.1` — pending documentation completion.
+
+| Commit | Contribution |
+| --- | --- |
+| `2896aca` | Interactive expression controller |
+| `9b923ce` | Dizzy spiral stroke refinement |
+| `9da08d5` | Independent upper eyelid descent for Sleepy |
+| `96e4926` | Eye Roll recovery refinement |
+| `cd7e3e7` | Little Tantrum and unified eyelid renderer |
+| `cf0e7fd` | Sleepy expression and warm charcoal eyelids |
+| `8b6fa56` | Dizzy, Trance, Blink and Heart integration |
+
+The earlier RGB feature branch and backup commits remain historical development references.
+
 ### Existing software to preserve
 
 Older files include `diagonal_gaze.py`, `coordinated_gaze.py`, `autonomous_tomy.py`, `eye_behaviors.py`, and neck test/calibration scripts. They may contain useful Arduino communication and motion logic. **Review rather than overwrite** these files when integrating the neck.
@@ -116,6 +195,13 @@ Older files include `diagonal_gaze.py`, `coordinated_gaze.py`, `autonomous_tomy.
 | DEC-005 | Preserve GitHub's existing project layout | Avoid overwriting established software | **Implemented in feature branch** |
 | DEC-006 | Use simple continuous white eye accent rings | OLEDs handle expression; ring supplies visual presence | **Design intent only** |
 | DEC-007 | Investigate 3.3V-triggered MOSFET PWM modules for rings | Independent brightness control with external LED power | **Candidate selected; not electrically validated** |
+| DEC-008 | Unified eye rendering engine | Consistent expression geometry | **Verified** |
+| DEC-009 | Independent eyelid articulation | Greater emotional nuance | **Verified** |
+| DEC-010 | Centralized display ownership | Prevent GPIO and SPI contention | **Operational** |
+| DEC-011 | Complete expression choreography before accepting another | Preserve emotional continuity | **Implemented** |
+| DEC-012 | Autonomous curiosity between requested expressions | Maintain a sense of presence | **Verified** |
+| DEC-013 | Separate expression selection from animation implementation | Enable future sensor and AI integration | **Initial implementation** |
+| DEC-014 | Extend emotional expression into physical movement | Develop coherent body language | **Planned** |
 
 ## 6. Known issues, risks, and verification gaps
 
@@ -129,16 +215,65 @@ Older files include `diagonal_gaze.py`, `coordinated_gaze.py`, `autonomous_tomy.
 8. **No recent system-wide power-budget verification.** Establish measured rail loads and fusing before connecting additional LEDs, motors, and sensors.
 9. **Git feature branch not merged.** Review/test from `software/eyes/`, then open a pull request when ready.
 
+**Expression controller limitations**
+
+- Expressions currently execute as blocking performances.
+- Graceful interruption and emotional blending are not yet implemented.
+- Keyboard input entered during an expression is discarded after the performance.
+- The controller currently supports visual expressions only.
+- Autonomous behavior within the interactive controller is limited to curious gaze and blinking.
+- Hardware initialization remains partially coupled to the RGB module.
+- Expression timing has not yet been coordinated with physical actuators.
+- Complete automated regression testing is not yet implemented.
+
 ## 7. Next milestones
 
-### Next engineering session: eyes + neck
+### V2.2 — Embodied Expressions
 
-1. Confirm current Git branch, working directory, Python environment, and RGB test operation from `software/eyes/`.
-2. Identify physical **left/right** OLED assignments.
-3. Inspect existing Arduino neck firmware and Python `diagonal_gaze.py` / `coordinated_gaze.py` interfaces.
-4. Confirm servo power, safe pan/tilt ranges, calibration, and manual stop behavior.
-5. Add a nonblocking or safely sequenced gaze-to-neck coordination layer without breaking standalone eye tests.
-6. Bench-test eye and neck movement together at conservative motion limits.
+**Objective:** Extend TOMY's emotional vocabulary beyond his OLED eyes into coordinated physical body language.
+
+**Development branch:** `feature/embodied-expressions`
+
+#### Engineering workstream
+
+1. Inspect existing Arduino Uno R3 neck firmware and serial communication interfaces.
+2. Validate servo power distribution and current requirements.
+3. Establish conservative pan and tilt limits based on the assembled head geometry.
+4. Validate neutral position, movement speed, directional mapping, and emergency stop behavior.
+5. Establish a reusable neck control interface.
+6. Introduce coordinated eye and neck choreography without modifying the validated V2.1 visual expressions unnecessarily.
+7. Validate each embodied expression individually.
+8. Integrate coordinated expressions into the interactive controller.
+9. Verify safe startup, shutdown, interruption, and communication failure behavior.
+10. Document and release V2.2.
+
+#### Proposed emotional choreography
+
+| Expression | Physical expression intent |
+| --- | --- |
+| Curious Idle | Subtle head movements accompanying observation |
+| Suspicious Double Take | Notice, dismiss, and rapidly reorient |
+| Unimpressed Side-Eye | Deliberate withdrawal of attention |
+| Exasperated Eye Roll | Slight backward head tilt |
+| Startled Surprise | Brief, controlled recoil |
+| Dizzy | Gentle disoriented swaying |
+| Dazzled Trance | Gradual upward orientation |
+| Sleepy | Progressive head droop and corrective movements |
+| The Little Tantrum | Frustrated head shake followed by subdued posture |
+| Absolutely Smitten | Gentle, affectionate head tilt |
+
+All physical choreography remains proposed until tested against actual mechanical and electrical constraints.
+
+#### Design principles
+
+- Physical movement should reinforce the emotional intent of the eyes.
+- Eyes and neck should behave as parts of one character, not independent mechanisms.
+- Stillness is a valid expressive behavior.
+- Avoid unnecessary repetitive movement.
+- Respect calibrated mechanical limits and electrical constraints.
+- Preserve standalone subsystem testing.
+- Maintain V2.1 as a stable recovery baseline.
+- Design for future sensor-driven and AI-driven expression selection.
 
 ### Separate lighting workstream: eye accent rings
 
@@ -177,6 +312,30 @@ Older files include `diagonal_gaze.py`, `coordinated_gaze.py`, `autonomous_tomy.
 - AOD4184 optocoupler MOSFET modules were identified as a **candidate**, based on seller/reviewer claims of 3.3V triggering; not yet bench-tested or confirmed installed.
 
 **Next:** Prototype optical diffusion and validate driver electronics; no ring installation recorded.
+
+### 2026-11-27 — V2.1 Emotional Expression Library consolidated
+
+**Focus:** Consolidate independently developed emotional expressions into a unified, reusable behavioral system.
+
+**Completed and verified:**
+
+- Consolidated the RGB, Dizzy, Heart, Sleepy, and Upset expression development branches.
+- Reconciled shared eye rendering and eyelid geometry.
+- Preserved independent upper and lower eyelid articulation.
+- Refined Eye Roll with lingering gaze and smooth recovery.
+- Refined Sleepy with upper-eyelid-dominant descent.
+- Increased Dizzy spiral stroke from 6 to 8 pixels.
+- Passed hardware regression testing for all ten expressions.
+- Implemented and successfully launched the interactive expression controller.
+- Established autonomous curious gaze and blinking between requested expressions.
+- Committed and published the expression library feature branch.
+- Merged the consolidated expression library into `main`.
+
+**Architectural milestone:** TOMY's expressions are now accessible through a centralized controller rather than requiring independent animation processes.
+
+**Not completed:** Coordinated neck choreography, graceful expression interruption, automated regression testing, sensor-driven expression selection, LED halo integration, and AI personality integration.
+
+**Next:** V2.2 — Embodied Expressions.
 
 ## 9. Session handoff checklist
 

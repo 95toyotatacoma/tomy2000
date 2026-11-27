@@ -547,8 +547,37 @@ def exasperated_eye_roll(eyes):
     )
     time.sleep(0.05)
 
-    # Quick recovery.
-    render(eyes, x=0.0, y=0.0)
+    # Linger in exasperation.
+    time.sleep(0.30)
+
+    # Gradual recovery to neutral.
+    recovery_duration = 0.65
+    recovery_start = time.monotonic()
+
+    while True:
+        progress = min(
+            1.0,
+            (time.monotonic() - recovery_start)
+            / recovery_duration
+        )
+
+        # Smooth acceleration and deceleration.
+        eased = progress**2 * (3 - 2 * progress)
+        remaining = 1.0 - eased
+
+        render(
+            eyes,
+            x=0.85 * remaining,
+            y=0.85 * remaining,
+            left_lower_lid=round(20 * remaining),
+            right_lower_lid=round(10 * remaining)
+        )
+
+        if progress >= 1.0:
+            break
+
+        time.sleep(FRAME_DELAY)
+
     time.sleep(0.15)
 
     print("Tomy has expressed his opinion.")

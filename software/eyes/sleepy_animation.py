@@ -41,8 +41,12 @@ def animate(
             eyes,
             x=x,
             y=y,
-            left_openness=left,
-            right_openness=right,
+            left_openness=1.0,
+            right_openness=1.0,
+            left_upper_drop=round(110 * (1.0 - left)),
+            right_upper_drop=round(110 * (1.0 - right)),
+            left_lower_lid=round(18 * (1.0 - left)),
+            right_lower_lid=round(18 * (1.0 - right)),
             pupil_radius=round(pupil),
         )
 

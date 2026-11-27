@@ -116,16 +116,14 @@ class EyeDisplay:
         self.spi.close()
 
 
-
-
-
 def draw_eye(
     x=0,
     y=0,
     openness=1.0,
     pupil_radius=None,
     lower_lid_raise=0,
-    upper_lid_tilt=0
+    upper_lid_tilt=0,
+    upper_lid_drop=0
 ):
     """Draw a pupil clipped to an eye with an angled upper lid."""
     from PIL import ImageChops
@@ -152,7 +150,10 @@ def draw_eye(
     )
 
     # Physical upper eyelid corresponds to larger Y.
-    upper = cy + half_height
+    upper = (
+        cy + half_height
+        - max(0, int(upper_lid_drop))
+    )
 
     tilt = float(upper_lid_tilt)
 
@@ -213,7 +214,9 @@ def render(
     left_lower_lid=0,
     right_lower_lid=0,
     left_upper_tilt=0,
-    right_upper_tilt=0
+    right_upper_tilt=0,
+    left_upper_drop=0,
+    right_upper_drop=0
 ):
     if left_openness is None:
         left_openness = openness
@@ -225,14 +228,16 @@ def render(
         x, y, left_openness,
         pupil_radius=pupil_radius,
         lower_lid_raise=left_lower_lid,
-        upper_lid_tilt=left_upper_tilt
+        upper_lid_tilt=left_upper_tilt,
+        upper_lid_drop=left_upper_drop
     )
 
     right_image = draw_eye(
         x, y, right_openness,
         pupil_radius=pupil_radius,
         lower_lid_raise=right_lower_lid,
-        upper_lid_tilt=right_upper_tilt
+        upper_lid_tilt=right_upper_tilt,
+        upper_lid_drop=right_upper_drop
     )
 
     show_frames(eyes, (left_image, right_image))
